@@ -4,11 +4,17 @@ on:
   workflow_call:
     inputs:
       working-directory:
-        description: "Root Terraform configuration to format-check and validate."
+        description: "Root Terraform configuration to init and validate."
+        type: string
+        required: false
+        default: "."
+      fmt-directory:
+        description: "Directory checked recursively with terraform fmt."
         type: string
         required: false
         default: "."
       terraform-version:
+        description: "Terraform version or constraint, e.g. 1.7.5 or ~> 1.10."
         type: string
         required: false
         default: "1.7.5"
@@ -34,7 +40,7 @@ jobs:
           terraform_wrapper: false
 
       - name: Format check
-        working-directory: ${{ inputs.working-directory }}
+        working-directory: ${{ inputs.fmt-directory }}
         run: terraform fmt -check -recursive -diff
 
       - name: Init
