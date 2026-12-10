@@ -1,0 +1,59 @@
+name: terraform-ci
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: "Root Terraform configuration to format-check and validate."
+        type: string
+        required: false
+        default: "."
+      terraform-version:
+        type: string
+        required: false
+        default: "1.7.5"
+      test-directories:
+        description: "Newline-separated module directories to run terraform test in."
+        type: string
+        required: false
+        default: ""
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ inputs.terraform-version }}
+          terraform_wrapper: false
+
+      - name: Format check
+        working-directory: ${{ inputs.working-directory }}
+        run: terraform fmt -check -recursive -diff
+
+      - name: Init
+        working-directory: ${{ inputs.working-directory }}
+        run: terraform init -backend=false -input=false
+
+      - name: Validate
+        working-directory: ${{ inputs.working-directory }}
+        run: terraform validate
+
+      - name: Run terraform test
+        if: ${{ inputs.test-directories != '' }}
+        env:
+          TEST_DIRS: ${{ inputs.test-directories }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r dir; do
+            [ -z "$dir" ] && continue
+            echo "::group::terraform test in $dir"
+            (cd "$dir" && terraform init -backend=false -input=false && terraform test)
+            echo "::endgroup::"
+          done <<< "$TEST_DIRS"
