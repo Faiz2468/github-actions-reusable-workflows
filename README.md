@@ -44,15 +44,17 @@ jobs:
       contents: read
       packages: write
     with:
-      context: .
-      push: true
+      image-name: ghcr.io/faiz2468/my-app
+      context: ./app
+      dockerfile: app/Dockerfile
+      push: ${{ github.event_name == 'push' }}
 ```
 
 | Input | Default | Description |
 | --- | --- | --- |
 | `image-name` | `ghcr.io/<owner>/<repo>` | Full image name |
 | `context` | `.` | Docker build context |
-| `dockerfile` | `Dockerfile` | Dockerfile path |
+| `dockerfile` | `Dockerfile` | Dockerfile path, relative to the repo root (not the context) |
 | `severity` | `HIGH,CRITICAL` | Trivy severities that fail the run (fixable only) |
 | `push` | `true` | Push to GHCR after a clean scan |
 
@@ -83,3 +85,4 @@ jobs:
 ## Used by
 
 - [aws-three-tier-terraform](https://github.com/Faiz2468/aws-three-tier-terraform) (`terraform-ci`)
+- [loki-grafana-logging](https://github.com/Faiz2468/loki-grafana-logging) (`container-build-scan-push`)
